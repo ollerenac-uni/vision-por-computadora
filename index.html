@@ -124,12 +124,18 @@ rem    2. MediaPipe, que trae consigo OpenCV.
 rem  No pide permisos de administrador y se puede correr otra vez
 rem  sin problema.
 rem  Los textos van sin tildes para que se vean bien en la terminal.
+rem
+rem  Nota: este archivo nunca lee una ruta de carpeta desde la salida
+rem  de otro programa. Windows usa una tabla de letras distinta segun
+rem  el idioma, y una ruta con tildes (C:\Users\Jose con tilde) llega
+rem  cambiada. Por eso se guarda el COMANDO que funciono, no su ruta.
 rem ============================================================
 setlocal EnableExtensions
 title Preparar la computadora - Vision por computadora
 
-set &quot;PYEXE=&quot;
+set &quot;PYCMD=&quot;
 set &quot;MEDIAPIPE=mediapipe==1.3.0&quot;
+set &quot;PY312=%LocalAppData%\Programs\Python\Python312\python.exe&quot;
 
 echo.
 echo ============================================================
@@ -146,26 +152,26 @@ echo.
 
 echo [1/3] Buscando Python...
 call :buscar_python
-if defined PYEXE goto tiene_python
+if defined PYCMD goto tiene_python
 
 echo       No encontre Python 3.10 a 3.13. Voy a instalar Python 3.12.
 where winget &gt;nul 2&gt;&amp;1
 if errorlevel 1 goto sin_winget
 winget install -e --id Python.Python.3.12 --accept-package-agreements --accept-source-agreements --override &quot;/quiet InstallAllUsers=0 PrependPath=1 Include_launcher=1&quot;
-if exist &quot;%LocalAppData%\Programs\Python\Python312\python.exe&quot; set &quot;PYEXE=%LocalAppData%\Programs\Python\Python312\python.exe&quot;
-if not defined PYEXE call :buscar_python
-if not defined PYEXE goto fallo_python
+call :buscar_python
+if not defined PYCMD goto fallo_python
 
 :tiene_python
-echo       Python listo: %PYEXE%
+echo       Python listo. Se usa el comando: %PYCMD%
+%PYCMD% --version
 echo.
 echo [2/3] Instalando MediaPipe y OpenCV. Esto es lo que mas tarda...
-&quot;%PYEXE%&quot; -m pip install --user --disable-pip-version-check %MEDIAPIPE%
+%PYCMD% -m pip install --user --disable-pip-version-check %MEDIAPIPE%
 if errorlevel 1 goto fallo_pip
 
 echo.
 echo [3/3] Comprobando que todo funciona...
-&quot;%PYEXE%&quot; -c &quot;import mediapipe, cv2; print(&#x27;      MediaPipe&#x27;, mediapipe.__version__, &#x27;y OpenCV&#x27;, cv2.__version__, &#x27;funcionan.&#x27;)&quot;
+%PYCMD% -c &quot;import mediapipe, cv2; print(&#x27;      MediaPipe&#x27;, mediapipe.__version__, &#x27;y OpenCV&#x27;, cv2.__version__, &#x27;funcionan.&#x27;)&quot;
 if errorlevel 1 goto fallo_import
 
 echo.
@@ -181,21 +187,25 @@ exit /b 0
 
 
 rem ---------------------------------------------------------------
-rem  Busca un Python 3.10 a 3.13 y guarda su ruta en PYEXE.
+rem  Busca un Python 3.10 a 3.13 y guarda en PYCMD el comando que
+rem  lo arranca. Prueba, en orden: el lanzador &quot;py&quot;, el comando
+rem  &quot;python&quot; y la carpeta donde se instala Python 3.12.
 rem ---------------------------------------------------------------
 :buscar_python
 for %%V in (3.12 3.13 3.11 3.10) do call :probar_py %%V
-if defined PYEXE exit /b 0
+if defined PYCMD exit /b 0
 python -c &quot;import sys; sys.exit(0 if sys.version_info[:2] in [(3,10),(3,11),(3,12),(3,13)] else 1)&quot; &gt;nul 2&gt;&amp;1
-if errorlevel 1 exit /b 0
-for /f &quot;delims=&quot; %%P in (&#x27;python -c &quot;import sys; print(sys.executable)&quot;&#x27;) do set &quot;PYEXE=%%P&quot;
+if not errorlevel 1 set &quot;PYCMD=python&quot;
+if defined PYCMD exit /b 0
+if not exist &quot;%PY312%&quot; exit /b 0
+&quot;%PY312%&quot; -c &quot;import sys&quot; &gt;nul 2&gt;&amp;1
+if not errorlevel 1 set PYCMD=&quot;%PY312%&quot;
 exit /b 0
 
 :probar_py
-if defined PYEXE exit /b 0
+if defined PYCMD exit /b 0
 py -%1 -c &quot;import sys&quot; &gt;nul 2&gt;&amp;1
-if errorlevel 1 exit /b 0
-for /f &quot;delims=&quot; %%P in (&#x27;py -%1 -c &quot;import sys; print(sys.executable)&quot;&#x27;) do set &quot;PYEXE=%%P&quot;
+if not errorlevel 1 set &quot;PYCMD=py -%1&quot;
 exit /b 0
 
 
@@ -239,6 +249,8 @@ echo y vuelve a correr este preparador.
 goto termina_mal
 
 :termina_mal
+echo.
+echo Si necesitas ayuda, toma una foto de esta ventana completa.
 echo.
 pause
 exit /b 1</code></pre>
@@ -305,6 +317,7 @@ exit /b 1</code></pre>
   <table>
     <tr><th>Lo que ves</th><th>Qué hacer</th></tr>
     <tr><td>El preparador dice que no tiene “winget”</td><td>Tu Windows no trae el instalador automático. El preparador abre la página de Python: descarga Python 3.12, instálalo marcando “Add python.exe to PATH” y vuelve a abrir el preparador.</td></tr>
+    <tr><td>“El sistema no puede encontrar la ruta especificada” (o en inglés, “The system cannot find the path specified”)</td><td>Pasaba con la primera versión del preparador cuando el nombre de usuario o la carpeta tenían tildes o ñ, o cuando el idioma de Windows y el de la terminal no coincidían. Descarga de nuevo el preparador y el ZIP del experimento: la versión actual ya no depende de eso.</td></tr>
     <tr><td>“No se pudieron instalar las herramientas”</td><td>Casi siempre es la conexión a internet. Revísala y vuelve a abrir el preparador.</td></tr>
     <tr><td>Menciona “DLL load failed”</td><td>Instala “Microsoft Visual C++ Redistributable” desde el enlace que muestra el preparador y vuelve a abrirlo.</td></tr>
     <tr><td>El antivirus bloquea el archivo</td><td>Algunos antivirus desconfían de los archivos .bat descargados. Puedes revisar su contenido más arriba, o hacer la instalación a mano con los dos comandos de abajo.</td></tr>

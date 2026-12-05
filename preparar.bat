@@ -7,12 +7,18 @@ rem    2. MediaPipe, que trae consigo OpenCV.
 rem  No pide permisos de administrador y se puede correr otra vez
 rem  sin problema.
 rem  Los textos van sin tildes para que se vean bien en la terminal.
+rem
+rem  Nota: este archivo nunca lee una ruta de carpeta desde la salida
+rem  de otro programa. Windows usa una tabla de letras distinta segun
+rem  el idioma, y una ruta con tildes (C:\Users\Jose con tilde) llega
+rem  cambiada. Por eso se guarda el COMANDO que funciono, no su ruta.
 rem ============================================================
 setlocal EnableExtensions
 title Preparar la computadora - Vision por computadora
 
-set "PYEXE="
+set "PYCMD="
 set "MEDIAPIPE=mediapipe==1.3.0"
+set "PY312=%LocalAppData%\Programs\Python\Python312\python.exe"
 
 echo.
 echo ============================================================
@@ -29,26 +35,26 @@ echo.
 
 echo [1/3] Buscando Python...
 call :buscar_python
-if defined PYEXE goto tiene_python
+if defined PYCMD goto tiene_python
 
 echo       No encontre Python 3.10 a 3.13. Voy a instalar Python 3.12.
 where winget >nul 2>&1
 if errorlevel 1 goto sin_winget
 winget install -e --id Python.Python.3.12 --accept-package-agreements --accept-source-agreements --override "/quiet InstallAllUsers=0 PrependPath=1 Include_launcher=1"
-if exist "%LocalAppData%\Programs\Python\Python312\python.exe" set "PYEXE=%LocalAppData%\Programs\Python\Python312\python.exe"
-if not defined PYEXE call :buscar_python
-if not defined PYEXE goto fallo_python
+call :buscar_python
+if not defined PYCMD goto fallo_python
 
 :tiene_python
-echo       Python listo: %PYEXE%
+echo       Python listo. Se usa el comando: %PYCMD%
+%PYCMD% --version
 echo.
 echo [2/3] Instalando MediaPipe y OpenCV. Esto es lo que mas tarda...
-"%PYEXE%" -m pip install --user --disable-pip-version-check %MEDIAPIPE%
+%PYCMD% -m pip install --user --disable-pip-version-check %MEDIAPIPE%
 if errorlevel 1 goto fallo_pip
 
 echo.
 echo [3/3] Comprobando que todo funciona...
-"%PYEXE%" -c "import mediapipe, cv2; print('      MediaPipe', mediapipe.__version__, 'y OpenCV', cv2.__version__, 'funcionan.')"
+%PYCMD% -c "import mediapipe, cv2; print('      MediaPipe', mediapipe.__version__, 'y OpenCV', cv2.__version__, 'funcionan.')"
 if errorlevel 1 goto fallo_import
 
 echo.
@@ -64,21 +70,25 @@ exit /b 0
 
 
 rem ---------------------------------------------------------------
-rem  Busca un Python 3.10 a 3.13 y guarda su ruta en PYEXE.
+rem  Busca un Python 3.10 a 3.13 y guarda en PYCMD el comando que
+rem  lo arranca. Prueba, en orden: el lanzador "py", el comando
+rem  "python" y la carpeta donde se instala Python 3.12.
 rem ---------------------------------------------------------------
 :buscar_python
 for %%V in (3.12 3.13 3.11 3.10) do call :probar_py %%V
-if defined PYEXE exit /b 0
+if defined PYCMD exit /b 0
 python -c "import sys; sys.exit(0 if sys.version_info[:2] in [(3,10),(3,11),(3,12),(3,13)] else 1)" >nul 2>&1
-if errorlevel 1 exit /b 0
-for /f "delims=" %%P in ('python -c "import sys; print(sys.executable)"') do set "PYEXE=%%P"
+if not errorlevel 1 set "PYCMD=python"
+if defined PYCMD exit /b 0
+if not exist "%PY312%" exit /b 0
+"%PY312%" -c "import sys" >nul 2>&1
+if not errorlevel 1 set PYCMD="%PY312%"
 exit /b 0
 
 :probar_py
-if defined PYEXE exit /b 0
+if defined PYCMD exit /b 0
 py -%1 -c "import sys" >nul 2>&1
-if errorlevel 1 exit /b 0
-for /f "delims=" %%P in ('py -%1 -c "import sys; print(sys.executable)"') do set "PYEXE=%%P"
+if not errorlevel 1 set "PYCMD=py -%1"
 exit /b 0
 
 
@@ -122,6 +132,8 @@ echo y vuelve a correr este preparador.
 goto termina_mal
 
 :termina_mal
+echo.
+echo Si necesitas ayuda, toma una foto de esta ventana completa.
 echo.
 pause
 exit /b 1

@@ -37,10 +37,10 @@ echo [1/3] Buscando Python...
 call :buscar_python
 if defined PYCMD goto tiene_python
 
-echo       No encontre Python 3.10 a 3.13. Voy a instalar Python 3.12.
+echo       No encontre Python 3.10 a 3.13 de 64 bits. Voy a instalar Python 3.12.
 where winget >nul 2>&1
 if errorlevel 1 goto sin_winget
-winget install -e --id Python.Python.3.12 --accept-package-agreements --accept-source-agreements --override "/quiet InstallAllUsers=0 PrependPath=1 Include_launcher=1"
+winget install -e --id Python.Python.3.12 --source winget --accept-package-agreements --accept-source-agreements --override "/quiet InstallAllUsers=0 PrependPath=1 Include_launcher=1"
 call :buscar_python
 if not defined PYCMD goto fallo_python
 
@@ -70,24 +70,25 @@ exit /b 0
 
 
 rem ---------------------------------------------------------------
-rem  Busca un Python 3.10 a 3.13 y guarda en PYCMD el comando que
+rem  Busca un Python 3.10 a 3.13 de 64 bits (MediaPipe no existe para
+rem  32 bits) y guarda en PYCMD el comando que
 rem  lo arranca. Prueba, en orden: el lanzador "py", el comando
 rem  "python" y la carpeta donde se instala Python 3.12.
 rem ---------------------------------------------------------------
 :buscar_python
 for %%V in (3.12 3.13 3.11 3.10) do call :probar_py %%V
 if defined PYCMD exit /b 0
-python -c "import sys; sys.exit(0 if sys.version_info[:2] in [(3,10),(3,11),(3,12),(3,13)] else 1)" >nul 2>&1
+python -c "import struct, sys; sys.exit(0 if struct.calcsize('P') == 8 and sys.version_info[:2] in [(3,10),(3,11),(3,12),(3,13)] else 1)" >nul 2>&1
 if not errorlevel 1 set "PYCMD=python"
 if defined PYCMD exit /b 0
 if not exist "%PY312%" exit /b 0
-"%PY312%" -c "import sys" >nul 2>&1
+"%PY312%" -c "import struct, sys; sys.exit(0 if struct.calcsize('P') == 8 else 1)" >nul 2>&1
 if not errorlevel 1 set PYCMD="%PY312%"
 exit /b 0
 
 :probar_py
 if defined PYCMD exit /b 0
-py -%1 -c "import sys" >nul 2>&1
+py -%1 -c "import struct, sys; sys.exit(0 if struct.calcsize('P') == 8 else 1)" >nul 2>&1
 if not errorlevel 1 set "PYCMD=py -%1"
 exit /b 0
 

@@ -310,6 +310,7 @@ exit /b 1</code></pre>
       Está dentro de la carpeta extraída. Se abre la ventana con la cámara. Para salir, haz clic en la ventana del video y presiona la tecla <code>q</code>.
     </li>
   </ol>
+  <p><strong>Abre un solo experimento a la vez.</strong> La cámara solo puede usarla un programa: si dejas uno abierto y abres otro, el segundo se ve negro. Cierra el primero con la tecla <code>q</code> antes de abrir el siguiente.</p>
   <p>La primera vez, Windows puede volver a mostrar el aviso azul (“Más información” → “Ejecutar de todas formas”) y preguntar si permites usar la cámara.</p>
 </section>
 
@@ -322,6 +323,8 @@ exit /b 1</code></pre>
     <tr><td>“No se pudieron instalar las herramientas”</td><td>Casi siempre es la conexión a internet. Revísala y vuelve a abrir el preparador.</td></tr>
     <tr><td>Menciona “DLL load failed”</td><td>Instala “Microsoft Visual C++ Redistributable” desde el enlace que muestra el preparador y vuelve a abrirlo.</td></tr>
     <tr><td>El antivirus bloquea el archivo</td><td>Algunos antivirus desconfían de los archivos .bat descargados. Puedes revisar su contenido más arriba, o hacer la instalación a mano con los dos comandos de abajo.</td></tr>
+    <tr><td>La cámara se ve negra o muy oscura</td><td>Solo un programa puede usar la cámara a la vez. Cierra los otros experimentos, Zoom, Meet, Teams y la app Cámara de Windows, y vuelve a abrir. Revisa también la tapa o el interruptor de privacidad de la cámara. Si tu laptop tiene dos cámaras (por ejemplo, una infrarroja para iniciar sesión con la cara), abre la terminal y prueba <code>correr --camera 1</code>.</td></tr>
+    <tr><td>La cámara se ve borrosa</td><td>Limpia el lente, mejora la luz y aléjate un poco: muchas cámaras no enfocan de cerca. Si se ve gris y borrosa, puede ser la cámara infrarroja: prueba <code>correr --camera 1</code>.</td></tr>
     <tr><td>correr.bat dice que no encuentra Python con MediaPipe</td><td>Falta el paso 0. Abre el preparador y espera a que diga LISTO.</td></tr>
     <tr><td>correr.bat dice que no encuentra los archivos del experimento</td><td>Se abrió desde dentro del ZIP, sin extraerlo. Haz clic derecho sobre el ZIP, elige “Extraer todo…” y abre el correr.bat de la carpeta extraída.</td></tr>
   </table>
